@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Virtual Lab: Sistem Kristal Kubik | SC, BCC, FCC + Sumbu Koordinat</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        /* Panel kontrol utama */
+        .control-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 340px;
+            background: rgba(20, 20, 35, 0.9);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 18px;
+            color: #f0f0f0;
+            border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+            z-index: 10;
+            pointer-events: auto;
+            font-size: 13px;
+            transition: 0.3s;
+        }
+        
+        .control-panel h2 {
+            margin: 0 0 5px 0;
+            font-size: 1.4rem;
+            text-align: center;
+            color: #ffaa66;
+        }
+        
+        .subtitle {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #aaa;
+            margin-bottom: 15px;
+        }
+        
+        .struktur-buttons {
+            display: flex;
+            gap: 12px;
+            margin: 12px 0;
+        }
+        
+        .struktur-btn {
+            flex: 1;
+            background: #2c3e66;
+            border: none;
+            padding: 10px 0;
+            border-radius: 40px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 14px;
+        }
+        
+        .struktur-btn.active {
+            background: #ffaa66;
+            color: #1e1e2a;
+            box-shadow: 0 0 10px rgba(255,170,102,0.5);
+        }
+        
+        .struktur-btn:hover {
+            background: #ff884d;
+            transform: scale(1.02);
+        }
+        
+        .info-card {
+            background: rgba(0,0,0,0.5);
+            border-radius: 16px;
+            padding: 12px;
+            margin: 12px 0;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        
+        .info-card strong {
+            color: #ffaa66;
+        }
+        
+        .slider-container {
+            margin: 10px 0;
+        }
+        
+        .slider-container label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            background: #444;
+            height: 4px;
+            border-radius: 5px;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 12px 0;
+            flex-wrap: wrap;
+        }
+        
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            margin-top: 8px;
+        }
+        
+        th, td {
+            border-bottom: 1px solid #555;
+            padding: 6px 3px;
+            text-align: center;
+        }
+        
+        th {
+            color: #ffaa66;
+        }
+        
+        .atom-tooltip {
+            position: fixed;
+            background: #000000cc;
+            color: #ffdd99;
+            padding: 6px 14px;
+            border-radius: 24px;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 20;
+            font-family: monospace;
+            backdrop-filter: blur(4px);
+            white-space: nowrap;
+        }
+        
+        .shortcut-hint {
+            font-size: 10px;
+            text-align: center;
+            margin-top: 12px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            color: #aaa;
+        }
+        
+        @media (max-width: 700px) {
+            .control-panel { width: 270px; padding: 12px; top: 10px; left: 10px; font-size: 11px; }
+            .struktur-btn { font-size: 11px; padding: 6px 0; }
+        }
+        
+        footer {
+            position: absolute;
+            bottom: 12px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 11px;
+            color: #ccc;
+            background: rgba(0,0,0,0.6);
+            width: fit-content;
+            margin: 0 auto;
+            padding: 5px 15px;
+            border-radius: 20px;
+            pointer-events: none;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <div class="control-panel">
+        <h2>🔬 Sistem Kristal Kubik</h2>
+        <div class="subtitle">Virtual Lab Fisika Material | SC · BCC · FCC</div>
+        
+        <div class="struktur-buttons">
+            <button id="btnSC" class="struktur-btn active">🔘 SC</button>
+            <button id="btnBCC" class="struktur-btn">⚫ BCC</button>
+            <button id="btnFCC" class="struktur-btn">🔶 FCC</button>
+        </div>
+        
+        <div class="info-card" id="infoStruktur">
+            <strong>✨ Struktur:</strong> <span id="namaStruktur">Kubik Sederhana (SC)</span><br>
+            <strong>🧮 Atom efektif:</strong> <span id="atomEfektif">1</span><br>
+            <strong>🤝 Bilangan koordinasi:</strong> <span id="koordinasi">6</span><br>
+            <strong>📦 APF:</strong> <span id="apf">0.524</span><br>
+            <strong>🧪 Contoh material:</strong> <span id="contoh">Polonium (α-Po)</span>
+        </div>
+        
+        <div class="slider-container">
+            <label>📐 Jari-jari atom (r) : <span id="radiusVal">0.28</span></label>
+            <input type="range" id="radiusSlider" min="0.12" max="0.45" step="0.005" value="0.28">
+        </div>
+        
+        <div class="slider-container">
+            <label>📏 Ukuran sel (a) : <span id="cellSizeVal">1.00</span></label>
+            <input type="range" id="cellSlider" min="0.8" max="1.4" step="0.01" value="1.00">
+        </div>
+        
+        <div class="slider-container">
+            <label>🌀 Transparansi kubus : <span id="opacityVal">0.20</span></label>
+            <input type="range" id="opacitySlider" min="0.05" max="0.65" step="0.01" value="0.20">
+        </div>
+        
+        <div class="checkbox-group">
+            <label>
+                <input type="checkbox" id="toggleEdges" checked> 🧩 Garis tepi kubus
+            </label>
+            <label>
+                <input type="checkbox" id="toggleAxes"> 📍 Tampilkan sumbu koordinat (X,Y,Z)
+            </label>
+        </div>
+        
+        <div style="font-size:12px; margin-top:5px;">
+            <strong>📊 Tabel Perbandingan</strong>
+            <table>
+                <tr><th>Struktur</th><th>a vs r</th><th>Atom/Sel</th><th>APF</th></tr>
+                <tr><td>SC</td><td>a = 2r</td><td>1</td><td>0.524</td></tr>
+                <tr><td>BCC</td><td>a = 4r/√3</td><td>2</td><td>0.680</td></tr>
+                <tr><td>FCC</td><td>a = 4r/√2</td><td>4</td><td>0.740</td></tr>
+            </table>
+        </div>
+        
+        <div class="shortcut-hint">
+            💡 <strong>Mode edukasi:</strong> Arahkan kursor ke atom → lihat posisi & jenis<br>
+            🖱️ Putar (drag) | Zoom (scroll) | Geser (klik kanan)
+        </div>
+    </div>
+    
+    <footer>🎓 Virtual Lab Kristalografi | Sumbu koordinat dapat ditampilkan/disembunyikan</footer>
+    
+    <div id="atomTooltip" class="atom-tooltip" style="display: none;"></div>
+    
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+    
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+        
+        // --- Setup Scene ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050b1a);
+        scene.fog = new THREE.FogExp2(0x050b1a, 0.008);
+        
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(2.2, 1.8, 2.5);
+        camera.lookAt(0.5, 0.5, 0.5);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+        
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.left = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+        
+        // --- Controls ---
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.rotateSpeed = 1.5;
+        controls.zoomSpeed = 1.2;
+        controls.panSpeed = 0.8;
+        controls.enableZoom = true;
+        controls.enablePan = true;
+        
+        // --- Lighting ---
+        const ambientLight = new THREE.AmbientLight(0x404060);
+        scene.add(ambientLight);
+        
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+        dirLight.position.set(2, 5, 3);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+        
+        const backLight = new THREE.PointLight(0x5577aa, 0.4);
+        backLight.position.set(-1, 1, -2);
+        scene.add(backLight);
+        
+        const rimLight = new THREE.PointLight(0xffaa66, 0.4);
+        rimLight.position.set(1, 2, -1.5);
+        scene.add(rimLight);
+        
+        // Grid helper (opsional, biar ada referensi tanah)
+        const gridHelper = new THREE.GridHelper(3, 20, 0x88aaff, 0x335588);
+        gridHelper.position.y = -0.2;
+        scene.add(gridHelper);
+        
+        // --- Sumbu Koordinat (AxesHelper) dengan ukuran 1.3 ---
+        const axesHelper = new THREE.AxesHelper(1.3);
+        axesHelper.visible = false;  // default tidak tampak
+        scene.add(axesHelper);
+        
+        // Tambahkan label CSS2D untuk X, Y, Z pada ujung sumbu
+        function makeAxisLabel(text, color, position) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            div.style.color = color;
+            div.style.fontSize = '18px';
+            div.style.fontWeight = 'bold';
+            div.style.textShadow = '1px 1px 0px black';
+            div.style.background = 'rgba(0,0,0,0.5)';
+            div.style.padding = '2px 6px';
+            div.style.borderRadius = '20px';
+            div.style.border = `1px solid ${color}`;
+            const label = new CSS2DObject(div);
+            label.position.copy(position);
+            scene.add(label);
+            return label;
+        }
+        
+        const labelX = makeAxisLabel('X', '#ff3333', new THREE.Vector3(1.4, 0, 0));
+        const labelY = makeAxisLabel('Y', '#33ff33', new THREE.Vector3(0, 1.4, 0));
+        const labelZ = makeAxisLabel('Z', '#3399ff', new THREE.Vector3(0, 0, 1.4));
+        labelX.visible = false;
+        labelY.visible = false;
+        labelZ.visible = false;
+        
+        // --- Groups untuk objek dinamis ---
+        let currentAtomsGroup = new THREE.Group();
+        let currentLabelsGroup = new THREE.Group();
+        let currentBox = null;
+        let currentEdgesGroup = new THREE.Group();
+        
+        scene.add(currentAtomsGroup);
+        scene.add(currentLabelsGroup);
+        scene.add(currentEdgesGroup);
+        
+        // --- State ---
+        let currentType = 'SC';
+        let radius = 0.28;
+        let cellSize = 1.0;
+        let boxOpacity = 0.20;
+        let showEdges = true;
+        
+        // Warna atom
+        const colorCorner = 0xffaa66;
+        const colorBody = 0xff6666;
+        const colorFace = 0x66ccff;
+        
+        // --- Fungsi posisi atom berdasarkan tipe ---
+        function getAtomPositions(type, a) {
+            const positions = [];
+            const corners = [
+                [0,0,0], [a,0,0], [0,a,0], [0,0,a],
+                [a,a,0], [a,0,a], [0,a,a], [a,a,a]
+            ];
+            corners.forEach(pos => {
+                positions.push({ pos: new THREE.Vector3(pos[0], pos[1], pos[2]), type: 'corner' });
+            });
+            
+            if (type === 'BCC') {
+                positions.push({ pos: new THREE.Vector3(a/2, a/2, a/2), type: 'body' });
+            } else if (type === 'FCC') {
+                const faceCenters = [
+                    [a/2, a/2, 0], [a/2, a/2, a],
+                    [a/2, 0, a/2], [a/2, a, a/2],
+                    [0, a/2, a/2], [a, a/2, a/2]
+                ];
+                faceCenters.forEach(pos => {
+                    positions.push({ pos: new THREE.Vector3(pos[0], pos[1], pos[2]), type: 'face' });
+                });
+            }
+            return positions;
+        }
+        
+        // --- Update properti fisika ---
+        function updatePhysicsInfo(type, r, a) {
+            let atomCount = 0, coord = 0, example = "";
+            let actualAPF = 0;
+            
+            if (type === 'SC') {
+                atomCount = 1;
+                coord = 6;
+                example = "Polonium (α-Po)";
+                actualAPF = ( (4/3)*Math.PI*Math.pow(r,3) * 1 ) / Math.pow(a,3);
+            } else if (type === 'BCC') {
+                atomCount = 2;
+                coord = 8;
+                example = "Besi α, Kromium, Tungsten";
+                actualAPF = ( (4/3)*Math.PI*Math.pow(r,3) * 2 ) / Math.pow(a,3);
+            } else {
+                atomCount = 4;
+                coord = 12;
+                example = "Aluminium, Tembaga, Emas";
+                actualAPF = ( (4/3)*Math.PI*Math.pow(r,3) * 4 ) / Math.pow(a,3);
+            }
+            
+            document.getElementById('namaStruktur').innerHTML = type === 'SC' ? "Kubik Sederhana (SC)" : (type === 'BCC' ? "Body-Centered Cubic (BCC)" : "Face-Centered Cubic (FCC)");
+            document.getElementById('atomEfektif').innerText = atomCount;
+            document.getElementById('koordinasi').innerText = coord;
+            document.getElementById('apf').innerText = actualAPF.toFixed(3);
+            document.getElementById('contoh').innerText = example;
+        }
+        
+        // --- Membangun ulang semua visual ---
+        function rebuildVisuals() {
+            // Hapus yang lama
+            while(currentAtomsGroup.children.length > 0) {
+                currentAtomsGroup.remove(currentAtomsGroup.children[0]);
+            }
+            while(currentLabelsGroup.children.length > 0) {
+                currentLabelsGroup.remove(currentLabelsGroup.children[0]);
+            }
+            
+            const a = cellSize;
+            const positionsData = getAtomPositions(currentType, a);
+            const sphereGeometry = new THREE.SphereGeometry(radius, 48, 32);
+            
+            positionsData.forEach(item => {
+                let color = colorCorner;
+                if (item.type === 'body') color = colorBody;
+                if (item.type === 'face') color = colorFace;
+                const material = new THREE.MeshStandardMaterial({ color: color, roughness: 0.3, metalness: 0.65 });
+                const sphere = new THREE.Mesh(sphereGeometry, material);
+                sphere.position.copy(item.pos);
+                sphere.userData = { type: item.type, pos: item.pos, struktur: currentType };
+                sphere.castShadow = true;
+                currentAtomsGroup.add(sphere);
+            });
+            
+            // --- Kubus transparan ---
+            if (currentBox) scene.remove(currentBox);
+            const boxGeometry = new THREE.BoxGeometry(a, a, a);
+            const boxMaterial = new THREE.MeshPhongMaterial({ color: 0x88aaff, transparent: true, opacity: boxOpacity, side: THREE.DoubleSide });
+            currentBox = new THREE.Mesh(boxGeometry, boxMaterial);
+            currentBox.position.set(a/2, a/2, a/2);
+            scene.add(currentBox);
+            
+            // --- Garis tepi kubus ---
+            while(currentEdgesGroup.children.length > 0) currentEdgesGroup.remove(currentEdgesGroup.children[0]);
+            if (showEdges) {
+                const edgesGeo = new THREE.EdgesGeometry(boxGeometry);
+                const edgesMat = new THREE.LineBasicMaterial({ color: 0xffffff });
+                const wireframe = new THREE.LineSegments(edgesGeo, edgesMat);
+                wireframe.position.copy(currentBox.position);
+                currentEdgesGroup.add(wireframe);
+            }
+            
+            updatePhysicsInfo(currentType, radius, cellSize);
+        }
+        
+        // --- Tooltip dengan Raycaster ---
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        const tooltipDiv = document.getElementById('atomTooltip');
+        
+        window.addEventListener('mousemove', (event) => {
+            mouse.x = (event.clientX / renderer.domElement.clientWidth) * 2 - 1;
+            mouse.y = -(event.clientY / renderer.domElement.clientHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(currentAtomsGroup.children);
+            if (intersects.length > 0) {
+                const hit = intersects[0].object;
+                const data = hit.userData;
+                let infoText = `📍 Posisi: (${data.pos.x.toFixed(2)}, ${data.pos.y.toFixed(2)}, ${data.pos.z.toFixed(2)})<br>🔘 Jenis: `;
+                if (data.type === 'corner') infoText += "Atom Sudut (1/8)";
+                else if (data.type === 'body') infoText += "Atom Pusat Badan (1)";
+                else infoText += "Atom Pusat Muka (1/2)";
+                infoText += `<br>📐 Struktur: ${data.struktur}`;
+                tooltipDiv.style.display = 'block';
+                tooltipDiv.innerHTML = infoText;
+                tooltipDiv.style.left = (event.clientX + 15) + 'px';
+                tooltipDiv.style.top = (event.clientY - 35) + 'px';
+            } else {
+                tooltipDiv.style.display = 'none';
+            }
+        });
+        
+        // --- Event Listeners ---
+        document.getElementById('btnSC').addEventListener('click', () => { currentType = 'SC'; updateActiveButton('SC'); rebuildVisuals(); });
+        document.getElementById('btnBCC').addEventListener('click', () => { currentType = 'BCC'; updateActiveButton('BCC'); rebuildVisuals(); });
+        document.getElementById('btnFCC').addEventListener('click', () => { currentType = 'FCC'; updateActiveButton('FCC'); rebuildVisuals(); });
+        
+        function updateActiveButton(type) {
+            document.getElementById('btnSC').classList.remove('active');
+            document.getElementById('btnBCC').classList.remove('active');
+            document.getElementById('btnFCC').classList.remove('active');
+            if(type === 'SC') document.getElementById('btnSC').classList.add('active');
+            if(type === 'BCC') document.getElementById('btnBCC').classList.add('active');
+            if(type === 'FCC') document.getElementById('btnFCC').classList.add('active');
+        }
+        
+        const radiusSlider = document.getElementById('radiusSlider');
+        const radiusVal = document.getElementById('radiusVal');
+        radiusSlider.addEventListener('input', (e) => { radius = parseFloat(e.target.value); radiusVal.innerText = radius.toFixed(3); rebuildVisuals(); });
+        
+        const cellSlider = document.getElementById('cellSlider');
+        const cellSizeVal = document.getElementById('cellSizeVal');
+        cellSlider.addEventListener('input', (e) => { cellSize = parseFloat(e.target.value); cellSizeVal.innerText = cellSize.toFixed(2); rebuildVisuals(); });
+        
+        const opacitySlider = document.getElementById('opacitySlider');
+        const opacityVal = document.getElementById('opacityVal');
+        opacitySlider.addEventListener('input', (e) => { boxOpacity = parseFloat(e.target.value); opacityVal.innerText = boxOpacity.toFixed(2); if(currentBox) currentBox.material.opacity = boxOpacity; });
+        
+        const toggleEdgesCb = document.getElementById('toggleEdges');
+        toggleEdgesCb.addEventListener('change', (e) => { showEdges = e.target.checked; rebuildVisuals(); });
+        
+        // Toggle Sumbu Koordinat
+        const toggleAxesCb = document.getElementById('toggleAxes');
+        toggleAxesCb.addEventListener('change', (e) => {
+            const visible = e.target.checked;
+            axesHelper.visible = visible;
+            labelX.visible = visible;
+            labelY.visible = visible;
+            labelZ.visible = visible;
+        });
+        
+        // Inisialisasi
+        rebuildVisuals();
+        
+        // --- Animasi Loop ---
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+        animate();
+        
+        // --- Resize Handler ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        console.log("Simulasi Kristal Kubik siap - Sumbu koordinat dapat diaktifkan.");
+    </script>
+</body>
+</html>
